@@ -186,7 +186,15 @@ public class CreditService {
 
         return request;
     }
-
+    // Consulter une demande depuis l'espace conseiller
+    @Transactional(readOnly = true)
+    public CreditRequest getForAdvisor(String reference) {
+        return repository.findById(reference)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Demande introuvable"
+                ));
+    }
     // 5. Consulter ses propres demandes depuis Angular
     @Transactional(readOnly = true)
     public List<CreditRequest> mine(String ownerSub) {

@@ -1,0 +1,31 @@
+<h3>Nouvelle demande de crédit</h3>
+<div class="row g-2 mb-2">
+  <div class="col"><input class="form-control" type="number" placeholder="Montant (1 000 à 1 000 000)" [(ngModel)]="amount" [disabled]="confirming()"></div>
+  <div class="col"><input class="form-control" type="number" placeholder="Durée en mois (6 à 360)" [(ngModel)]="months" [disabled]="confirming()"></div>
+</div>
+@if (confirming()) {
+  <p>Confirmer le dépôt de {{ amount }} sur {{ months }} mois ?</p>
+  <button class="btn btn-success me-2" (click)="confirm()">Confirmer</button>
+  <button class="btn btn-secondary" (click)="confirming.set(false)">Modifier</button>
+} @else {
+  <button class="btn btn-primary" [disabled]="!amount || !months" (click)="review()">Déposer</button>
+}
+@if (message()) { <div class="alert alert-info mt-2">{{ message() }}</div> }
+
+<h4 class="mt-4">Mes demandes</h4>
+<table class="table">
+  <tr><th>Référence</th><th>Montant</th><th>Mois</th><th>Canal</th><th>Dépôt</th><th>Statut</th><th>Motif</th></tr>
+  @for (r of requests(); track r.reference) {
+    <tr><td>{{ r.reference }}</td><td>{{ r.amount }}</td><td>{{ r.durationMonths }}</td><td>{{ r.channel }}</td>
+      <td>{{ r.createdAt | date:'short' }}</td><td>{{ r.status }}</td><td>{{ r.reason }}</td></tr>
+  }
+</table>
+
+<h4>Notifications</h4>
+<ul>
+  @for (n of notifications(); track n.id) { <li>{{ n.message }}</li> } @empty { <li>Aucune notification</li> }
+</ul>
+
+<h4>Telegram</h4>
+<button class="btn btn-outline-primary" (click)="linkTelegram()">Associer mon compte</button>
+@if (code()) { <p class="mt-2">Envoyez au bot (valable 10 minutes) : <code>/link {{ code() }}</code></p> }

@@ -29,7 +29,8 @@ public class JwtAuthConverter
                         : (Collection<String>) realmAccess.get("roles");
 
         Collection<GrantedAuthority> authorities = roles.stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                .<GrantedAuthority>map(role ->
+                        new SimpleGrantedAuthority("ROLE_" + role))
                 .toList();
 
         return new JwtAuthenticationToken(

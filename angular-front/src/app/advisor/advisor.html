@@ -1,0 +1,24 @@
+<h3>Tableau de bord</h3>
+<div class="row g-2 mb-3">
+  <div class="col-auto">Déposées du <input type="date" [(ngModel)]="from"> au <input type="date" [(ngModel)]="to">
+    <button class="btn btn-sm btn-primary ms-2" (click)="load()">Actualiser</button></div>
+</div>
+@if (stats(); as s) {
+  <p>En attente : <b>{{ s.pending }}</b> · Acceptées : <b>{{ s.accepted }}</b> · Refusées : <b>{{ s.rejected }}</b>
+    · Délai moyen : <b>{{ s.averageDecisionMinutes | number:'1.0-1' }} min</b></p>
+}
+@if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
+<table class="table">
+  <tr><th>Référence</th><th>Client</th><th>Montant</th><th>Mois</th><th>Canal</th><th>Dépôt</th><th>Statut / décision</th></tr>
+  @for (r of requests(); track r.reference) {
+    <tr><td>{{ r.reference }}</td><td>{{ r.customerName }}</td><td>{{ r.amount }}</td><td>{{ r.durationMonths }}</td>
+      <td>{{ r.channel }}</td><td>{{ r.createdAt | date:'short' }}</td>
+      <td>
+        @if (r.status === 'PENDING') {
+          <input class="form-control form-control-sm mb-1" placeholder="Motif" [(ngModel)]="reasons[r.reference]">
+          <button class="btn btn-sm btn-success me-1" (click)="decide(r.reference, true)">Accepter</button>
+          <button class="btn btn-sm btn-danger" (click)="decide(r.reference, false)">Refuser</button>
+        } @else { {{ r.status }} : {{ r.reason }} }
+      </td></tr>
+  }
+</table>
