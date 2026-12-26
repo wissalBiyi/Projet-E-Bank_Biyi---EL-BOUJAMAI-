@@ -1,6 +1,5 @@
 package net.biyi.ebankbot.telegram; // Remplacez par stage.ifm.ebankbot.telegram si nécessaire
 
-import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
@@ -20,8 +19,11 @@ public class TelegramBot extends TelegramLongPollingBot {
 
     private final String telegramBotToken;
     private final EbankAIAgent aiAgent;
+    private final CreditConversation credit;
 
-    public TelegramBot(@Value("${telegram.token}") String telegramBotToken, EbankAIAgent aiAgent) {
+    public TelegramBot(@Value("${telegram.token}") String telegramBotToken, EbankAIAgent aiAgent,
+                       CreditConversation credit) {
+        this.credit = credit;
         super(telegramBotToken);
         this.telegramBotToken = telegramBotToken;
         this.aiAgent = aiAgent;
@@ -52,7 +54,10 @@ public class TelegramBot extends TelegramLongPollingBot {
 
             sendTyping(chatId);
 
-            String answer = aiAgent.chat(new Prompt(messageText));
+            // Le parcours crédit est déterministe : le LLM ne peut rien déposer
+            String answer = update.getMessage().getChat().isUserChat()
+                    ? credit.handle(chatId, messageText.trim()) : null;
+            if (answer == null) answer = aiAgent.chat(messageText, "telegram-" + chatId);
 
             sendText(chatId, answer);
 

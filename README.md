@@ -135,3 +135,52 @@ Le protocole **MCP** est mis en œuvre pour connecter l'agent intelligent du bot
 Cette seconde partie a permis d'enrichir l'architecture microservices eBanking en y intégrant une couche d'intelligence artificielle générative moderne et performante. Grâce au couplage de **Spring AI** avec le modèle Grok et l'utilisation du protocole **MCP**, le chatbot est désormais capable d'interagir dynamiquement avec les données des différents services métiers.
 
 L'implémentation de la mémoire conversationnelle (**`ChatMemory`**) a résolu la problématique inhérente au caractère *stateless* des LLM, garantissant ainsi un suivi contextuel fluide et personnalisé des échanges avec l'utilisateur. Enfin, le déploiement multi-plateforme à travers l'API REST (Swagger), le bot **Telegram** et l'intégration **Discord** démontre la robustesse, la flexibilité et l'interopérabilité de la solution distribuée mise en place.
+
+---
+
+# Suite : demandes de crédit
+
+## Architecture
+```mermaid
+flowchart LR
+  A[Angular] -->|OIDC| K[Keycloak]
+  A -->|JWT| G[Gateway :9999]
+  G --> C[credit-service :8060]
+  G --> N[notification-service :8059]
+  T[Telegram] --> B[ebank-bot]
+  B -->|client credentials| K
+  B -->|MCP + JWT rôle BOT| C
+  C --> DC[(credit-db)]
+  C -->|outbox, clé = référence| Q[[Kafka credit-events]]
+  Q --> N
+  N --> DN[(notification-db)]
+```
+
+## Lancement
+1. `cd infra && docker compose up -d` (Kafka 9092, Keycloak 8080).
+2. Démarrer discovery-service puis gateway-service, credit-service, notification-service (`./mvnw spring-boot:run`), ainsi que les services existants.
+3. Bot : définir `TELEGRAM_TOKEN`, `DISCORD_TOKEN`, `XAI_API_KEY` ; adapter `getBotUsername()` ; lancer ebank-bot.
+4. `cd angular-front && npm install && npm start` puis ouvrir http://localhost:4200.
+
+## Kafka
+Broker `localhost:9092`, topic `credit-events` (création automatique), clé = référence, groupe `notification-service`.
+Événements : `CREDIT_CREATED`, `CREDIT_DECIDED`. Ils sont enregistrés en base puis publiés (outbox).
+
+## Comptes de démonstration (mot de passe 1234)
+`client1`, `client2` (CLIENT), `conseiller1` (CONSEILLER). Les secrets du realm sont réservés à la démonstration.
+
+## Commandes Telegram
+`/link CODE`, `/credit`, `/annuler`, `/statut` (extension choisie : suivi des demandes).
+
+## Scénarios à tester
+1. client1 dépose une demande dans Angular, puis une autre par Telegram : les deux apparaissent chez conseiller1.
+2. Arrêter Telegram avant `OUI` (ou répondre `NON`) : aucune demande créée.
+3. Arrêter notification-service, traiter la demande Telegram, redémarrer : la notification arrive.
+4. Rejouer le même événement : aucun doublon. Commande :
+   `docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic credit-events --from-beginning`
+   puis recoller la ligne de décision dans `kafka-console-producer.sh --topic credit-events`.
+5. client2 : `GET http://localhost:9999/CREDIT-SERVICE/api/requests/{référence}` renvoie 403. client1 sur `/api/advisor/stats` ou sur la décision : 403.
+   Jeton : client `ebank-test`, grant `password`, sur http://localhost:8080/realms/ebank/protocol/openid-connect/token
+
+## Captures d'écran
+À ajouter après exécution : dépôt Angular, conversation Telegram, tableau de bord, notification.

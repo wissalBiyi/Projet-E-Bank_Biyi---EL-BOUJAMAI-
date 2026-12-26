@@ -22,6 +22,17 @@ public class EbankAIAgent {
                 .build();
     }
 
+    public String chat(org.springframework.ai.chat.prompt.Prompt prompt){
+        return chatClient.prompt(prompt).call().content();
+    }
+
+    /** Mémoire séparée par conversation Telegram. */
+    public String chat(String query, String conversationId){
+        return chatClient.prompt(query)
+                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, conversationId))
+                .call().content();
+    }
+
     public String chatGroq(String query){
         return chatClient.prompt(query)
                 .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "7"))

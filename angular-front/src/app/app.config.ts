@@ -2,6 +2,7 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
+import {authInterceptor} from './auth';
 import {provideMarkdown} from 'ngx-markdown';
 import {provideHttpClient, withInterceptors} from '@angular/common/http';
 import {loadingInterceptorInterceptor} from './interceptors/loading-interceptor-interceptor';
@@ -11,6 +12,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideMarkdown(),
-    provideHttpClient(withInterceptors([loadingInterceptorInterceptor]))
+    provideHttpClient(withInterceptors([loadingInterceptorInterceptor, authInterceptor]))
   ]
 };
