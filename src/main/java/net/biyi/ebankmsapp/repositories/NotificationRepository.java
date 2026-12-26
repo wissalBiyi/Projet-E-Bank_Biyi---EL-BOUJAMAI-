@@ -1,6 +1,6 @@
 package net.biyi.ebankmsapp.repositories;
 
-import net.tayebi.notificationservice.entities.Notification;
+import net.biyi.ebankmsapp.entities.Notification;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
