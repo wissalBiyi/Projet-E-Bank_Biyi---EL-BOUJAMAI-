@@ -52,7 +52,7 @@ public class TelegramBot extends TelegramLongPollingBot {
 
             sendTyping(chatId);
 
-            String answer = aiAgent.chat(new Prompt(messageText));
+            String answer = aiAgent.chatGroq(messageText);
 
             sendText(chatId, answer);
 
